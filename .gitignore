@@ -1,0 +1,27 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Docker volumes / persistence
+n8n_data/
+ollama_data/
+.n8n/
+.ollama/
+
+# macOS
+.DS_Store
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node/npm (just in case n8n custom nodes are added later)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Misc
+*.log
