@@ -1,0 +1,146 @@
+{
+  "name": "AI Auto-Responder",
+  "nodes": [
+    {
+      "parameters": {
+        "postProcessAction": "nothing",
+        "format": "resolved",
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\"]"
+        }
+      },
+      "name": "IMAP Trigger",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "credentials": {
+        "imap": {
+          "id": "1",
+          "name": "IMAP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.from.address }}",
+              "operation": "notEqual",
+              "value2": "autoresponder@example.com"
+            },
+            {
+              "value1": "={{ $json.subject }}",
+              "operation": "notStartsWith",
+              "value2": "Re: AI Auto-Reply:"
+            }
+          ]
+        },
+        "combineConditions": "AND"
+      },
+      "name": "Loop Prevention",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ollama:11434/api/generate",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "llama3:8b"
+            },
+            {
+              "name": "stream",
+              "value": "false"
+            },
+            {
+              "name": "prompt",
+              "value": "=You are a helpful assistant. A new email has arrived from {{ $json.from.address }}. The subject is '{{ $json.subject }}'. The body is: \n\n{{ $json.text }}.\n\nPlease write a suitable reply. Only provide the reply body, without any greeting or signature."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        650,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "autoresponder@example.com",
+        "toEmail": "={{ $node[\"IMAP Trigger\"].json.from.address }}",
+        "subject": "=Re: AI Auto-Reply: {{ $node[\"IMAP Trigger\"].json.subject }}",
+        "text": "={{ $node[\"HTTP Request\"].json.response }}",
+        "options": {
+          "messageId": "={{ $node[\"IMAP Trigger\"].json.messageId }}"
+        }
+      },
+      "name": "Send Reply",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        850,
+        280
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "2",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "IMAP Trigger": {
+      "main": [
+        [
+          {
+            "node": "Loop Prevention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Prevention": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "versionId": "fec2cc5d-2c8b-4b2a-b9c2-5c9c9b9c9c9c"
+}
